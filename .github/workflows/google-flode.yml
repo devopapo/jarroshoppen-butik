@@ -1,0 +1,32 @@
+name: Google-produktflöde
+
+on:
+  push:
+    paths:
+      - produkter.json
+      - verktyg/google_flode.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: google-flode
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bygg google-flode.xml
+        run: python3 verktyg/google_flode.py produkter.json google-flode.xml
+      - name: Spara om flödet ändrats
+        run: |
+          git config user.name "jarvis-flode"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add google-flode.xml
+          if git diff --cached --quiet; then echo "Ingen ändring"; exit 0; fi
+          git commit -m "Google-flöde uppdaterat"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
